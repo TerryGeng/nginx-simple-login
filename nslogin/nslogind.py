@@ -258,12 +258,16 @@ def register():
 
     if 'user' in request.form and 'password' in request.form and \
             'invitation' in request.form:
-        user = str(escape(request.form['user']))
-        invitation = request.form['invitation']
-        password = request.form['password']
 
         if not safeget(config, 'register', 'enabled'):
             return 'disabled', 400
+
+        if not re.fullmatch(r"[a-zA-Z]\w*", request.form['user']):
+            return 'username', 400
+
+        user = request.form['user'].lower()
+        invitation = request.form['invitation']
+        password = request.form['password']
 
         if safeget(config, 'register', 'use_invitation_code'):
             code_file = safeget(config, 'register', 'invitation_code_file')

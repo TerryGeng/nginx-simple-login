@@ -20,7 +20,7 @@ def add_user(args):
         exit(1)
 
     if not re.fullmatch(r"[a-zA-Z]\w*", user):
-        print("ERROR: user name must be composed with alphabets and digits only."
+        print("ERROR: user name must consist of alphabets and digits only."
               "The first character must be a alphabet.")
         exit(1)
 

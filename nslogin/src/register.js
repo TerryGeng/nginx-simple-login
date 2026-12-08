@@ -91,6 +91,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                 "This user name has been taken! Please use another user name.",
                                 "danger");
                             userInput.classList.add("is-invalid");
+                        } else if (error === 'username') {
+                            showPromptBox(
+                                "Register failed!",
+                                "Only letters and digits are allowed in user name. It must start with a letter.",
+                                "danger");
+                            userInput.classList.add("is-invalid");
                         } else {
                             showPromptBox(
                                 "Register failed!",
