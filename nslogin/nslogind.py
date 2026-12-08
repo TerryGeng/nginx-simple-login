@@ -198,7 +198,9 @@ def verify_login():
 
             resp = make_response('', 200)
             resp.set_cookie('token', token,
-                            expires=time.time() + config.get('login_life_time', 24 * 3600))
+                            expires=time.time() + config.get('login_life_time', 24 * 3600),
+                            httponly=True,
+                            samesite='Lax')
             return resp
 
         logger.info(f"Failed login attempt for {user} from {request.remote_addr}.")

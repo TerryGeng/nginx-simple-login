@@ -81,6 +81,10 @@ location @error403 {
 7. Reload nginx and enjoy.
 
 
+**Warning:** It is highly advisable to put _nslogin_ behind SSL reverse proxy
+as the password of the login form is sent in plaintext.
+
+
 ### Privilege system
 
 Sometimes one may want to restrict one user to access a specific path. This can
