@@ -4,7 +4,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const IgnoreEmitPlugin = require("ignore-emit-webpack-plugin");
 
 module.exports = {
-  // mode: 'development',
+  mode: 'production',
   entry: {
     'login': './src/login.js',
     '403': './src/403.js',
@@ -53,17 +53,25 @@ module.exports = {
     rules: [
       {
         test: /\.s[ac]ss$/i,
-        use: [MiniCssExtractPlugin.loader, 'css-loader', 'sass-loader'],
-      },
-      {
-        test: /\.m?js$/,
-        exclude: /(node_modules|bower_components)/,
-        resolve: {
-          fullySpecified: false,
-        },
-        use: {
-          loader: 'babel-loader',
-        },
+        use: [
+          MiniCssExtractPlugin.loader,
+          'css-loader',
+          {
+            loader: 'sass-loader',
+            options: {
+              sassOptions: {
+                // Bootstrap 5.3 / Bootswatch SCSS still use @import and global
+                // built-in functions internally; silence their deprecation noise.
+                silenceDeprecations: [
+                  'import',
+                  'color-functions',
+                  'global-builtin',
+                  'if-function',
+                ],
+              },
+            },
+          },
+        ],
       },
     ],
   },

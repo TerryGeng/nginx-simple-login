@@ -1,7 +1,7 @@
-import {library, dom} from '@fortawesome/fontawesome-svg-core/index.es.js';
+import {library, dom} from '@fortawesome/fontawesome-svg-core';
 import {
     faExchangeAlt, faDoorOpen, faHouseUser
-} from '@fortawesome/free-solid-svg-icons/index.es.js';
+} from '@fortawesome/free-solid-svg-icons';
 
 import { logout } from './user'
 

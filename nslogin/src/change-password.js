@@ -1,7 +1,7 @@
-import {library, dom} from '@fortawesome/fontawesome-svg-core/index.es.js';
+import {library, dom} from '@fortawesome/fontawesome-svg-core';
 import {
     faKey, faCheck, faInfoCircle, faExclamationTriangle, faTimesCircle, faChevronLeft
-} from '@fortawesome/free-solid-svg-icons/index.es.js';
+} from '@fortawesome/free-solid-svg-icons';
 
 library.add(
     faKey, faCheck, faTimesCircle, faInfoCircle, faExclamationTriangle, faChevronLeft

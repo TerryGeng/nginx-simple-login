@@ -47,28 +47,28 @@
                         </h5>
                         <p class="mb-0 box-content"></p>
                     </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="register-user">User name</label>
                         <input type="text" class="form-control" id="register-user" name="user">
                     </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="password">Password</label>
                         <input type="password" class="form-control" id="password" name="password">
                     </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <label for="confirm-password">Confirm Password</label>
                         <input type="password" class="form-control" id="confirm-password" name="password">
                     </div>
                     {% if invitation %}
-                    <div class="form-group">
+                    <div class="mb-3">
                     {% else %}
-                    <div class="form-group" style="display: none;">
+                    <div class="mb-3" style="display: none;">
                     {% endif %}
                         <label for="invitation">Invitation Code</label>
                         <input type="text" class="form-control" id="invitation" name="invitation">
                     </div>
-                    <div class="form-group">
-                        <button type="button" class="btn btn-primary float-right" id="password-submit">
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-primary float-end" id="password-submit">
                             <i class="fas fa-check" aria-hidden="true"></i> Submit
                         </button>
                     </div>

@@ -1,11 +1,10 @@
-import {library, dom} from '@fortawesome/fontawesome-svg-core/index.es.js';
+import {library, dom} from '@fortawesome/fontawesome-svg-core';
 import {
-    faHandPaper
-} from '@fortawesome/free-solid-svg-icons/index.es.js';
+    faHandPaper,
+    faCircleXmark
+} from '@fortawesome/free-solid-svg-icons';
 
-library.add(
-    faHandPaper
-);
+library.add(faHand, faCircleXmark);
 
 
 document.addEventListener('DOMContentLoaded', () => {
