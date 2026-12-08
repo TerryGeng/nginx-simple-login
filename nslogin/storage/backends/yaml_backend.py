@@ -83,7 +83,7 @@ class YamlUserTable(UserTable):
         salt, hash_ = self.get_salted_hash(new_password)
 
         self.user_dict[user].password_hash = hash_
-        self.user_dict[user].password_salt = salt.hex()
+        self.user_dict[user].password_salt = salt
 
         self.save_to_file()
 
@@ -95,6 +95,10 @@ class YamlUserTable(UserTable):
         _, hash_ = self.get_salted_hash(password_provided,
                                         bytes.fromhex(
                                             self.user_dict[user].password_salt))
+
+        if len(self.user_dict[user].password_hash) != 128:
+            logger.info(f"The password hash for {user} stored in the database"
+                        "needs to be manually migrated to the new hashing algorithm.")
 
         return self.user_dict[user].password_hash == hash_
 
@@ -170,8 +174,9 @@ class YamlUserTable(UserTable):
     def get_salted_hash(password, salt=None):
         password_bytes = password.encode("utf-8")
         salt = secrets.token_bytes(16) if not salt else salt
-        hash_ = hashlib.sha256(password_bytes + salt).hexdigest()
-        return salt, hash_
+        hash_ = hashlib.scrypt(password_bytes, salt=salt,
+                               n=16384, r=8, p=1, dklen=64).hex()
+        return salt.hex(), hash_
 
     def load_from_file(self):
         if os.path.exists(self.user_info_file):

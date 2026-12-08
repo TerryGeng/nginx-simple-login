@@ -195,6 +195,10 @@ class MysqlUserTable(UserTable):
         _, hash_ = self.get_salted_hash(password_provided,
                                         user_info.password_salt)
 
+        if len(user_info.password_hash) != 128:
+            logger.info(f"The password hash for {user} stored in the database"
+                        "needs to be manually migrated to the new hashing algorithm.")
+
         return user_info.password_hash == hash_
 
     def update_user_login_info(self, user, ip, timestamp):
@@ -264,6 +268,8 @@ class MysqlUserTable(UserTable):
 
     @staticmethod
     def get_salted_hash(password, salt=None):
-        salt = secrets.token_hex(16) if not salt else salt
-        hash_ = hashlib.sha512((password + salt).encode('utf-8')).hexdigest()
-        return salt, hash_
+        password_bytes = password.encode("utf-8")
+        salt = secrets.token_bytes(16) if not salt else salt
+        hash_ = hashlib.scrypt(password_bytes, salt=salt,
+                               n=16384, r=8, p=1, dklen=64).hex()
+        return salt.hex(), hash_
