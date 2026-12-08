@@ -182,7 +182,7 @@ def login_page():
 @app.route('/login/', methods=['POST'])
 def verify_login():
     if 'user' in request.form and 'password' in request.form:
-        user = request.form['user']
+        user = request.form['user'].lower()
         password = request.form['password']
 
         if (user_table.has_user(user) and
@@ -215,15 +215,26 @@ def change_password():
 
     if 'user' in request.form and 'old-password' in request.form and \
             'new-password' in request.form:
-        user = request.form['user']
+        user = request.form['user'].lower()
         old_password = request.form['old-password']
         new_password = request.form['new-password']
 
-        if (user_table.has_user(user) and
-                user_table.verify_user_password(user, old_password)):
-            user_table.change_user_password(user, new_password)
-            return '', 200
-        abort(403)
+        if (login.user != user or
+                not user_table.verify_user_password(user, old_password)):
+            abort(403)
+
+        user_table.change_user_password(user, new_password)
+
+        for t in list(login_token_record):
+            if login_token_record[t].user == user:
+                del login_token_record[t]
+
+        for s in list(share_token_record):
+            if share_token_record[s].owner == user:
+                del share_token_record[s]
+
+        return '', 200
+
     abort(400)
 
 
