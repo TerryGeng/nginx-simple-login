@@ -9,7 +9,8 @@ with nginx's auth_request.
 
 - auth_request handler,
 - Authentication page,
-- Local user database.
+- Local user database,
+- Shareable link generation for login-less access.
 
 
 ## Usage
@@ -20,7 +21,7 @@ with nginx's auth_request.
 
 2. Install this package by `pip install .` (recommended to
  install in a `virtualenv`).
- 
+
 3. Create `config.yaml`, follows `config.example.yaml`. A minimal version:
 ```yaml
 user_table: users.yaml
@@ -36,54 +37,60 @@ nslogin-user --config config.yaml --add --name terry
 
 5. Run the daemon of _nslogin_ `nslogind --config config.yaml`.
 
-6. Edit `nginx.conf`, 
+6. Edit `nginx.conf`,
 ```nginx
-    location / {
-        auth_request /nslogin/auth;  # <<< insert auth_request at locations that require auth
-        root   /srv/http;
-        index  index.html index.htm;
-    }
+location / {
+    auth_request /nslogin/auth;  # <<< insert auth_request at locations that require auth
+    root   /srv/http;
+    index  index.html index.htm;
+}
 
-    location ^~ /nslogin {
+location ^~ /nslogin {
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    location /nslogin/auth {
+        proxy_pass http://127.0.0.1:8222/auth;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+
+        # The two lines below are important: without explicit rewrite,
+        # anyone can forge these two fields in their header and fool nslogin.
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
-        location /nslogin/auth {
-            proxy_pass http://127.0.0.1:8222/auth;
-            proxy_pass_request_body off;
-            proxy_set_header Content-Length "";
-        }
-
-        location /nslogin {
-            rewrite /nslogin/(.*) /$1  break;
-            proxy_pass http://127.0.0.1:8222;
-        }
+        proxy_set_header X-Original-URI $request_uri;
     }
 
-    error_page 401 = @error401;
-    error_page 403 = @error403;
+    location /nslogin {
+        rewrite /nslogin/(.*) /$1  break;
+        proxy_pass http://127.0.0.1:8222;
+    }
+}
 
-    location @error401 {
-        return 302 http://$http_host/nslogin/?redirect=http://$http_host$request_uri;
-    }
-    location @error403 {
-        return 302 http://$http_host/nslogin/403;
-    }
+error_page 401 = @error401;
+error_page 403 = @error403;
+
+location @error401 {
+    return 302 http://$http_host/nslogin/?redirect=http://$http_host$request_uri;
+}
+location @error403 {
+    return 302 http://$http_host/nslogin/403;
+}
 ```
 
 7. Reload nginx and enjoy.
+
 
 ### Privilege system
 
 Sometimes one may want to restrict one user to access a specific path. This can
 be achieved by the privilege system of _nslogin_.
 
-1. Add user with privileges set as
+1. Add user with privilege classes as
 ```bash
 nslogin-user --config config.yaml --add --name terry --privileges A, B
-nslogin-user --config config.yaml --add --name alice --privileges A 
-nslogin-user --config config.yaml --add --name bob --privileges B 
+nslogin-user --config config.yaml --add --name alice --privileges A
+nslogin-user --config config.yaml --add --name bob --privileges B
 ```
 or, in short,
 ```bash
@@ -94,23 +101,78 @@ nslogin-user -a -n bob -pr B
 
 2. Edit `nginx.conf`
 ```nginx
-    location /kitchen {
-        auth_request /nslogin/auth/A; # <<< 'A' is the privilege requested to access this location
-        root   /srv/http;
-        index  index.html index.htm;
-    }
-    location /bedroom {
-        auth_request /nslogin/auth/B; # <<< 'B' is the privilege requested to access this location
-        root   /srv/http;
-        index  index.html index.htm;
-    }
+location /kitchen {
+    auth_request /nslogin/auth/A; # <<< 'A' is the privilege requested to access this location
+    root   /srv/http;
+    index  index.html index.htm;
+}
+location /bedroom {
+    auth_request /nslogin/auth/B; # <<< 'B' is the privilege requested to access this location
+    root   /srv/http;
+    index  index.html index.htm;
+}
 ```
 
-This configuration allows `alice` to access `/kitchen` and `bob` to access 
+This configuration allows `alice` to access `/kitchen` and `bob` to access
 `/bedroom` and grants `terry` the access to both locations.
 
 
+### Shareable Link Generation
+
+`nslogin` is equipped with a `/share` endpoint for generating a token for a
+temporary shareable link.
+
+Only users with `share` privilege class can generate share token. Also, only
+paths whose privilege class is present under configuration item
+`shareable_privilege_classes` can be shared.
+
+Usage:
+
+1. Make sure the user is under privilege class `share`:
+`nslogin-user -m -n terry -pra share`
+
+2. Make sure the privilege class of the Nginx location to share is added into
+the configuration file:
+
+```yaml
+shareable_privilege_classes:
+ - share-path
+```
+
+Also, in Nginx,
+
+```nginx
+location /shared-files {
+    auth_request /nslogin/auth/share-path;
+
+    # MIME safe guard; only allow access to harmless assets
+    types { image/png png; image/jpeg jpg jpeg; application/pdf pdf; ... }
+    ...
+}
+```
+
+3. `POST` to the `share/` endpoint to produce a temporary token:
+
+```bash
+% curl -k -L --cookie "token={your login token}" \
+        --data-urlencode 'path=/shared-files/movie.mp4' \
+        https://localhost/nslogin/share
+
+{"token":"a76155fa44a4e37ec7618966c9140462"}
+```
+
+4. Now, the shared file can be accessed with url
+`https://localhost/shared-files/movie.mp4?token=a76155fa44a4e37ec7618966c9140462`
+without logging in.
+
+**Warning:** When accessing the shareable link, the token will explicitly show
+up in the nginx access log. The shared content needs to be placed behind some
+nginx safe guards (like the MIME type guard shown above), otherwise one might
+share an executable script that anyone with the link can execute on the host.
+
+
 ### Register
+
 Sometimes one would like to allow others to register to the server with a valid
 invitation code. Register function can be enabled by putting the following snippet
 into the `config.yaml`
@@ -128,8 +190,7 @@ some is
 for i in {1..5}; do echo "- $(dd if=/dev/random bs=9 count=1 2>/dev/null | base64)"; done > invitations.yaml
 ```
 
-
-### Escape request URL
+### Escape Request URL
 When redirection to the login page, the original URL is passed as a `GET` parameter:
 ```nginx
     location @error401 {

@@ -1,10 +1,10 @@
-import re
 import os
 import time
 import logging
 import argparse
 import yaml
 import secrets
+from urllib.parse import parse_qs, urlsplit
 from collections import namedtuple
 from flask import (Flask, abort, request, render_template, make_response,
                    redirect)
@@ -15,12 +15,14 @@ from .utils.reverse_proxied import ReverseProxied
 from nslogin.storage import get_user_table, UserTable
 
 LoginTokenRecord = namedtuple('LoginTokenRecord', ['user', 'token', 'login_at'])
+ShareTokenRecord = namedtuple('ShareTokenRecord', ['owner', 'path', 'token', 'expire_at'])
 
 app = Flask(__name__)
 
 config = {}
 user_table: UserTable
 login_token_record = {}
+share_token_record = {}
 
 logger = logging.getLogger("login")
 
@@ -30,16 +32,8 @@ def get_login_record():
 
     if 'token' in request.cookies:
         token = request.cookies['token']
-    else:
-        if 'X-Original-URI' in request.headers:
-            match = re.findall("token=(.*)&?", request.headers['X-Original-URI'])
-            if not match:
-                return None
-            token = match[0]
-        else:
-            return None
 
-    if token not in login_token_record:
+    if not token or token not in login_token_record:
         return None
 
     login = login_token_record[token]
@@ -51,21 +45,78 @@ def get_login_record():
     return login
 
 
+def verify_share_token(privileges):
+    if 'X-Original-URI' not in request.headers:
+        return False
+
+    if len(set(privileges) & set(config.get('shareable_privilege_classes', []))) == 0:
+        return False
+
+    split_result = urlsplit(request.headers['X-Original-URI'])
+    token = parse_qs(split_result.query).get("token", None)
+    req_path = split_result.path
+
+    if not token:
+        return False
+
+    share_record = share_token_record.get(token[0], None)
+
+    if not share_record:
+        return False
+
+    if share_record.expire_at < time.time():
+        del share_token_record[token[0]]
+        return False
+
+    if req_path != share_record.path:
+        logger.info("Unsuccessful share access request with share token "
+                    f"and path mismatch from {request.remote_addr}.")
+        return False
+
+    return True
+
+
 @app.route('/auth', defaults={'privileges': "default"})
 @app.route('/auth/<path:privileges>')
 def auth(privileges):
     login = get_login_record()
-    if not login:
+    if login:
+        if not user_table.verify_user_privileges(login.user, privileges.split("/")):
+            logger.info(f"Rejected {login.user}'s access request to privileged area {privileges}.")
+            return render_template("403.template.html",
+                                   site_name=config.get("site_name", "Restricted Area")
+                                   ), 403
+    elif not verify_share_token(privileges.split("/")):
         logger.info(f"Unsuccessful auth request from {request.remote_addr}.")
         abort(401)
 
-    if not user_table.verify_user_privileges(login.user, privileges.split("/")):
-        logger.info(f"Rejected {login.user}'s access request to privileged area {privileges}.")
+    return '', 200
+
+
+@app.route('/share', methods=['POST'])
+def mint_share_token():
+    login = get_login_record()
+    if not login:
+        abort(401)
+
+    if 'path' not in request.form:
+        abort(400)
+
+    if not user_table.verify_user_privileges(login.user, ["share"]):
+        logger.info(f"Rejected {login.user}'s request for a share token.")
         return render_template("403.template.html",
                                site_name=config.get("site_name", "Restricted Area")
                                ), 403
 
-    return '', 200
+    share_token = secrets.token_hex(16)
+    share_token_record[share_token] = ShareTokenRecord(
+            owner=login.user,
+            path=request.form['path'],
+            token=share_token,
+            expire_at=time.time() + config.get('share_life_time', 3600)
+            )
+
+    return {"token": share_token}, 200
 
 
 @app.route('/', methods=['GET'])
@@ -127,7 +178,7 @@ def verify_login():
             return resp
 
         logger.info(f"Failed login attempt for {user} from {request.remote_addr}.")
-    abort(403)
+    abort(400)
 
 
 @app.route('/changepassword', methods=['POST'])
@@ -147,6 +198,7 @@ def change_password():
             user_table.change_user_password(user, new_password)
             return '', 200
         abort(403)
+    abort(400)
 
 
 @app.route('/changepassword', methods=['GET'])
