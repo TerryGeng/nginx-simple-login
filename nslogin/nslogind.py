@@ -24,10 +24,14 @@ user_table: UserTable
 login_token_record = {}
 share_token_record = {}
 
+last_purge_time = 0
+
 logger = logging.getLogger("login")
 
 
 def get_login_record():
+    purge_expired_tokens()
+
     token = ""
 
     if 'token' in request.cookies:
@@ -46,6 +50,8 @@ def get_login_record():
 
 
 def verify_share_token(privileges):
+    purge_expired_tokens()
+
     if 'X-Original-URI' not in request.headers:
         return False
 
@@ -74,6 +80,24 @@ def verify_share_token(privileges):
         return False
 
     return True
+
+
+def purge_expired_tokens():
+    global last_purge_time
+
+    if time.time() - last_purge_time < 60:
+        return
+
+    login_life_time = config.get('login_life_time', 24 * 3600)
+    for t in list(login_token_record):
+        if time.time() - login_token_record[t].login_at > login_life_time:
+            del login_token_record[t]
+
+    for s in list(share_token_record):
+        if share_token_record[s].expire_at < time.time():
+            del share_token_record[s]
+
+    last_purge_time = time.time()
 
 
 @app.route('/auth', defaults={'privileges': "default"})
