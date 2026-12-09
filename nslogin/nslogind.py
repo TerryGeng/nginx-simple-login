@@ -347,7 +347,6 @@ def main():
     with open(args.config_path, "r") as f:
         config = yaml.safe_load(f)
 
-    logger.setLevel(logging.INFO)
     if 'logfile' in config and config['logfile']:
         handler = logging.FileHandler(config['logfile'])
     else:
@@ -358,14 +357,18 @@ def main():
     formatter = logging.Formatter(
         '[%(asctime)s %(levelname)s] %(message)s', "%b %d %H:%M:%S")
     handler.setFormatter(formatter)
-    logger.addHandler(handler)
 
-    werkzeug_logger = logging.getLogger('werkzeug')
-    werkzeug_logger.setLevel(logging.WARNING)
+    # add the handler onto the root logger, so both login and waitress loggers
+    # are logged to console/file
+    root_logger = logging.getLogger()
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.INFO)
 
     app.wsgi_app = ReverseProxied(app.wsgi_app)
 
-    app.run(port=config.get('port', 8222), host=config.get('host', '127.0.0.1'))
+    from waitress import serve
+    serve(app, host=config.get('host', '127.0.0.1'),
+          port=config.get('port', 8222))
 
 
 if __name__ == "__main__":
