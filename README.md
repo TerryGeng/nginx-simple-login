@@ -10,19 +10,41 @@ with nginx's auth_request.
 - auth_request handler,
 - Authentication page,
 - Local user database,
-- Shareable link generation for login-less access.
+- Shareable link generation for login-less single file access.
 
 
 ## Usage
 
-### Basic
+
+### Installation
+
+#### Arch Linux (AUR)
+
+The AUR package (including a systemd unit file) is published under
+[`nginx-simple-login`](https://aur.archlinux.org/packages/nginx-simple-login).
+
+Install via
+```
+aur sync nginx-simple-login
+```
+or
+```
+yay -S nginx-simple-login
+```
+
+The default configuration path is `/etc/nginx-simple-login/config.yaml`.
+
+#### Manual Installation
 
 1. Clone this repo.
 
 2. Install this package by `pip install .` (recommended to
  install in a `virtualenv`).
 
-3. Create `config.yaml`, follows `config.example.yaml`. A minimal version:
+
+### Basic Configuration
+
+1. Create `config.yaml`, follows `config.example.yaml`. A minimal version:
 ```yaml
 user_table: users.yaml
 site_name: Restrict Area
@@ -30,14 +52,15 @@ logfile: /var/log/nslogin.py
 login_life_time: 2592000  # 30 days
 ```
 
-4. Add user with `nslogin-user` command, e.g.
+2. Add user with `nslogin-user` command, e.g.
 ```bash
 nslogin-user --config config.yaml --add --name terry
 ```
 
-5. Run the daemon of _nslogin_ `nslogind --config config.yaml`.
+3. Run the daemon by `nslogind --config config.yaml` or through the
+systemd unit file.
 
-6. Edit `nginx.conf`,
+4. Edit `nginx.conf`,
 ```nginx
 location / {
     auth_request /nslogin/auth;  # <<< insert auth_request at locations that require auth
@@ -78,7 +101,7 @@ location @error403 {
 }
 ```
 
-7. Reload nginx and enjoy.
+5. Reload nginx and enjoy.
 
 
 **Warning:**
