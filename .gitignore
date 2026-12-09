@@ -139,3 +139,8 @@ dmypy.json
 
 # Virtual studio code
 .vscode/
+
+# project specific hygiene
+users.yaml
+config.yaml
+invitations.yaml

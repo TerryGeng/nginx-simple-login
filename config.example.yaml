@@ -1,0 +1,34 @@
+# Minimal configuration for nginx-simple-login.
+# Full reference: see the comments below and README.md.
+
+# Path to the user database
+user_table: /var/lib/nginx-simple-login/users.yaml
+
+# Human-readable site name shown on the login page.
+site_name: My Site
+
+# Optional settings:
+
+# Seconds until session tokens expire (default: 86400 = 24 hours).
+#login_life_time: 2592000
+
+# Bind address/port of the daemon. Keep 127.0.0.1 unless you understand
+# the implications (see the security warnings in the README).
+#host: 127.0.0.1
+#port: 8222
+
+# Write logs to this file instead of stdout (stdout is fine under
+# systemd as it directs to journal).
+#logfile: /var/log/nslogin.log
+
+# Privilege classes whose paths may be shared via share tokens.
+# See README.
+#shareable_privilege_classes:
+#  - share-path
+
+# Public registration, optionally by invitation only.
+#register:
+#  enabled: true
+#  use_invitation_code: true
+#  invitation_code_file: /etc/nginx-simple-login/invitations.yaml
+#  dispose_used_invitation_code: true
