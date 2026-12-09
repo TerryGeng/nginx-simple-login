@@ -60,16 +60,12 @@ class YamlUserTable(UserTable):
         del self.user_dict[user]
         self.save_to_file()
 
-    def list_users(self, name="", regex=""):
-        name = name.lower()
+    def list_users(self, name=""):
         if name:
+            name = name.lower()
             if name not in self.user_dict:
                 raise ValueError(f"User '{name}' doesn't exist.")
             user_info_list = [self.user_dict[name]]
-        elif regex:
-            user_info_list = list(
-                filter(lambda user: re.fullmatch(regex, user.name),
-                       self.user_dict.values()))
         else:
             user_info_list = self.user_dict.values()
 

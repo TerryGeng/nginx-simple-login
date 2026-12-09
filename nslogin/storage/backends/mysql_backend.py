@@ -11,7 +11,13 @@ from nslogin.storage.user_info import UserInfo
 from nslogin.storage.user_table import UserTable
 from nslogin.utils.misc import get
 
+MYSQL_TABLE_PATTERN = re.compile(r"(?![0-9]+$)[a-zA-Z0-9_$]{1,64}")
+
 logger = logging.getLogger('login')
+
+
+def is_valid_mysql_table(name):
+    return bool(MYSQL_TABLE_PATTERN.fullmatch(name))
 
 
 def get_user_table(config):
@@ -38,6 +44,10 @@ class MysqlUserTable(UserTable):
             'host': host,
             'port': port
         }
+
+        if not is_valid_mysql_table(table):
+            raise ValueError("Invalid MySQL table name.")
+
         self.table = table
 
     def create_table_if_not_exist(self):
@@ -123,16 +133,6 @@ class MysqlUserTable(UserTable):
 
         return [self.pack_user_info(user) for user in ret]
 
-    def query_users_regex(self, regex):
-        ret = self.query("SELECT username, password, salt, lastlogin, ip, "
-                         f"web_privileges FROM `{self.table}` "
-                         f"REGEXP {regex}")
-
-        if not ret:
-            return None
-
-        return [self.pack_user_info(user) for user in ret]
-
     def has_user(self, user):
         user = user.lower()
         if self.query(f'SELECT id FROM `{self.table}` WHERE username=?', (user,)):
@@ -162,15 +162,13 @@ class MysqlUserTable(UserTable):
             raise ValueError(f"User '{user}' doesn't exist.")
         self.execute(f"DELETE FROM `{self.table}` WHERE username=?", (user,))
 
-    def list_users(self, name="", regex=""):
-        name = name.lower()
+    def list_users(self, name=""):
         if name:
+            name = name.lower()
             user_info = self.query_user(name)
             if not user_info:
                 raise ValueError(f"User '{name}' doesn't exist.")
             user_info_list = [user_info]
-        elif regex:
-            user_info_list = self.query_users_regex(regex)
         else:
             user_info_list = self.query_all_users()
 

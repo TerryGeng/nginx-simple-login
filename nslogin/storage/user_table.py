@@ -11,7 +11,7 @@ class UserTable(ABC):
     def delete_user(self, user):
         raise NotImplementedError
 
-    def list_users(self, name="", regex=""):
+    def list_users(self, name=""):
         raise NotImplementedError
 
     def change_user_password(self, user, new_password):

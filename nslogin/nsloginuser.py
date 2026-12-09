@@ -114,28 +114,23 @@ def list_user(args):
     user = args.user_name
 
     if user:
-        if not re.fullmatch(r"[a-zA-Z*][\w*]*", user):
+        if not re.fullmatch(r"[a-zA-Z]\w*", user):
             print(f"ERROR: wrong user name format.")
             exit(1)
 
-        user_regex = ""
-        if "*" in user:
-            user_regex = user.replace("*", ".*")
-            user = ""
-
-        user_info_list = user_table.list_users(user, user_regex)
+        user_info_list = user_table.list_users(user)
     else:
         user_info_list = user_table.list_users()
 
-        table = TableFormatter()
-        table.add_column("User name", "name", 20)
-        table.add_column("Last login time", "last_login_timestamp")
-        table.add_column("Last login ip", "last_login_ip")
-        table.add_column("Privileges", "privilege", 20, None, lambda l: ", ".join(l))
+    table = TableFormatter()
+    table.add_column("User name", "name", 20)
+    table.add_column("Last login time", "last_login_timestamp")
+    table.add_column("Last login ip", "last_login_ip")
+    table.add_column("Privileges", "privilege", 20, None, lambda l: ", ".join(l))
 
-        table.add_rows(user_info_list)
-        table.print_formatted()
-        print(f"{len(user_info_list)} users in total")
+    table.add_rows(user_info_list)
+    table.print_formatted()
+    print(f"{len(user_info_list)} users in total")
 
 
 def main():
@@ -159,8 +154,7 @@ def main():
                               help="modify user's password and privileges")
 
     parser.add_argument("--name", "-n", dest="user_name",
-                        help="specify the user name (for 'list' actions, wildcard "
-                             "'*' can be used when querying)")
+                        help="specify the user name (for 'list' actions)")
     parser.add_argument("--password", "-pw", dest="password", nargs='?',
                         const=(None,),
                         help="specify the password (for action add and modify, "
@@ -169,10 +163,10 @@ def main():
     parser.add_argument("--privileges", "-pr", dest="privileges",
                         help="specify the privileges, separated by ',' (for "
                              "action 'add', 'modify', and 'list')")
-    parser.add_argument("--privileges--append", "-pra", dest="privileges_append",
+    parser.add_argument("--privileges-append", "-pra", dest="privileges_append",
                         help="append privileges, separated by ',' (for "
                              "action 'modify')")
-    parser.add_argument("--privileges--revoke", "-prr", dest="privileges_remove",
+    parser.add_argument("--privileges-revoke", "-prr", dest="privileges_remove",
                         help="revoke privileges, separated by ',' (for "
                              "action 'modify')")
 
