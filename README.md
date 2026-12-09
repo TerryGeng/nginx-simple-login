@@ -81,8 +81,25 @@ location @error403 {
 7. Reload nginx and enjoy.
 
 
-**Warning:** It is highly advisable to put _nslogin_ behind SSL reverse proxy
+**Warning:**
+ - It is highly advisable to put _nslogin_ behind SSL reverse proxy
 as the password of the login form is sent in plaintext.
+ - It is also advisable to bind _nslogin_ strictly to localhost.
+
+
+#### Login Rate Limit
+
+Rate limit can be implemented through nginx's `limit_req`. For example,
+ ```nginx
+   # in http {}
+   limit_req_zone $binary_remote_addr zone=nslogin_auth:10m rate=10r/m;
+
+   # inside location ^~ /nslogin { ... }
+   location = /nslogin/login/ {
+       limit_req zone=nslogin_auth burst=5 nodelay;
+       rewrite /nslogin/(.*) /$1  break;
+   }
+ ```
 
 
 ### Privilege system
